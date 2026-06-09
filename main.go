@@ -5,12 +5,6 @@ import (
 	"io"
 	"math/rand"
 	"net/http"
-	"sync"
-)
-
-var (
-	store   = map[string]string{}
-	storeMu sync.RWMutex
 )
 
 func health(w http.ResponseWriter, r *http.Request) {
@@ -36,19 +30,18 @@ func shorten(w http.ResponseWriter, r *http.Request) {
 		code[i] = charset[rand.Intn(len(charset))]
 	}
 
-	storeMu.Lock()
-	store[string(code)] = url
-	storeMu.Unlock()
+	if err := saveURL(string(code), url); err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 
 	fmt.Fprintf(w, "%s", code)
 }
 
 func redirect(w http.ResponseWriter, r *http.Request) {
-	code := r.URL.Path[1:] 
+	code := r.URL.Path[1:]
 
-	storeMu.RLock()
-	url, ok := store[code]
-	storeMu.RUnlock()
+	url, ok := getURL(code)
 
 	if !ok {
 		http.Error(w, "not found", http.StatusNotFound)
@@ -59,6 +52,10 @@ func redirect(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
+	if err := initDB(); err != nil {
+		panic(err)
+	}
+
 	http.HandleFunc("/health", health)
 	http.HandleFunc("/shorten", shorten)
 	http.HandleFunc("/", redirect)
