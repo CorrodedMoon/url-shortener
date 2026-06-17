@@ -18,6 +18,21 @@ func initDB() error {
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS links (
 	code     TEXT PRIMARY KEY,
 	long_url TEXT NOT NULL)`)
+	if err != nil {
+		return err
+	}
+
+	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS sessions (
+	token     TEXT PRIMARY KEY,
+	user_id   INTEGER NOT NULL)`)
+	if err != nil {
+		return err
+	}
+
+	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS users (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	email TEXT NOT NULL UNIQUE,
+	password_hash TEXT NOT NULL)`)
 	return err
 }
 
@@ -33,4 +48,27 @@ func getURL(code string) (string, bool) {
 		return "", false
 	}
 	return longURL, true
+}
+
+func createSession(token string, userID int) error {
+	_, err := db.Exec("INSERT INTO sessions (token, user_id) VALUES (?, ?)", token, userID)
+	return err
+}
+
+func getSession(token string) (userID int, err error) {
+	err = db.QueryRow("SELECT user_id FROM sessions WHERE token = ?", token).Scan(&userID)
+	return
+}
+
+func createUser(email, password_hash string) error {
+	_, err := db.Exec("INSERT INTO users (email, password_hash) VALUES (?, ?)", email, password_hash)
+	return err
+}
+
+func getUserByEmail(email string) (id int, passwordHash string, err error) {
+	err = db.QueryRow("SELECT id, password_hash FROM users WHERE email = ?", email).Scan(&id, &passwordHash)
+	if err != nil {
+		return 0, "", err
+	}
+	return id, passwordHash, nil
 }
