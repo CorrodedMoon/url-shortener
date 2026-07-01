@@ -17,7 +17,8 @@ func initDB() error {
 
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS links (
 	code     TEXT PRIMARY KEY,
-	long_url TEXT NOT NULL)`)
+	long_url TEXT NOT NULL,
+	user_id  INTEGER)`)
 	if err != nil {
 		return err
 	}
@@ -34,10 +35,11 @@ func initDB() error {
 	email TEXT NOT NULL UNIQUE,
 	password_hash TEXT NOT NULL)`)
 	return err
+
 }
 
-func saveURL(code, longURL string) error {
-	_, err := db.Exec("INSERT INTO links (code, long_url) VALUES (?, ?)", code, longURL)
+func saveURL(code, longURL string, userID int) error {
+	_, err := db.Exec("INSERT INTO links (code, long_url, user_id) VALUES (?, ?, ?)", code, longURL, userID)
 	return err
 }
 
