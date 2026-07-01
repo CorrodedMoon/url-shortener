@@ -1,6 +1,8 @@
 package main
 
 import (
+	cryptorand "crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -33,12 +35,62 @@ func shorten(w http.ResponseWriter, r *http.Request) {
 		code[i] = charset[rand.Intn(len(charset))]
 	}
 
-	if err := saveURL(string(code), url); err != nil {
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		http.Error(w, "invalid request", http.StatusUnauthorized)
+		return
+	}
+
+	userID, err := getSession(cookie.Value)
+	if err != nil {
+		http.Error(w, "invalid request", http.StatusUnauthorized)
+		return
+	}
+
+	if err := saveURL(string(code), url, userID); err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
 	fmt.Fprintf(w, "%s", code)
+}
+
+func login(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+
+	userID, hash, err := getUserByEmail(req.Email)
+	if err != nil {
+		http.Error(w, "invalid credentials", http.StatusUnauthorized)
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.Password)); err != nil {
+		http.Error(w, "invalid credentials", http.StatusUnauthorized)
+		return
+	}
+
+	tokenBytes := make([]byte, 32)
+	cryptorand.Read(tokenBytes)
+	token := hex.EncodeToString(tokenBytes)
+
+	if err := createSession(string(token), userID); err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session",
+		Value:    string(token),
+		HttpOnly: true,
+		Path:     "/",
+	})
 }
 
 func signup(w http.ResponseWriter, r *http.Request) {
@@ -92,6 +144,7 @@ func main() {
 	http.HandleFunc("/health", health)
 	http.HandleFunc("/signup", signup)
 	http.HandleFunc("/shorten", shorten)
+	http.HandleFunc("/login", login)
 	http.HandleFunc("/", redirect)
 
 	http.ListenAndServe(":8000", nil)
