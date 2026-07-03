@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -30,12 +31,19 @@ func initDB() error {
 		return err
 	}
 
+	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS clicks (
+	id	INTEGER PRIMARY KEY AUTOINCREMENT,
+	code TEXT NOT NULL,
+	clicked_at TEXT NOT NULL )   -- ISO timestamp`)
+	if err != nil {
+		return err
+	}
+
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS users (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	email TEXT NOT NULL UNIQUE,
 	password_hash TEXT NOT NULL)`)
 	return err
-
 }
 
 func saveURL(code, longURL string, userID int) error {
@@ -65,6 +73,21 @@ func getSession(token string) (userID int, err error) {
 func createUser(email, password_hash string) error {
 	_, err := db.Exec("INSERT INTO users (email, password_hash) VALUES (?, ?)", email, password_hash)
 	return err
+}
+
+func recordClick(code string) error {
+	_, err := db.Exec("INSERT INTO clicks (code, clicked_at) VALUES (?, ?)", code, time.Now().UTC().Format(time.RFC3339))
+	return err
+}
+
+func getClickCount(code string) (count int, err error) {
+	err = db.QueryRow("SELECT COUNT(*) FROM clicks WHERE code = ?", code).Scan(&count)
+	return
+}
+
+func getLinkOwner(code string) (userID int, err error) {
+	err = db.QueryRow("SELECT user_id FROM links WHERE code = ?", code).Scan(&userID)
+	return
 }
 
 func getUserByEmail(email string) (id int, passwordHash string, err error) {
