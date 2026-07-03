@@ -132,8 +132,43 @@ func redirect(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
+	recordClick(code)
 
 	http.Redirect(w, r, url, http.StatusMovedPermanently)
+}
+
+func stats(w http.ResponseWriter, r *http.Request) {
+	code := r.URL.Path[len("/stats/"):]
+
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		http.Error(w, "invalid request", http.StatusUnauthorized)
+		return
+	}
+
+	userID, err := getSession(cookie.Value)
+	if err != nil {
+		http.Error(w, "invalid request", http.StatusUnauthorized)
+		return
+	}
+
+	ownerID, err := getLinkOwner(code)
+	if err != nil {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if ownerID != userID {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+
+	count, err := getClickCount(code)
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	fmt.Fprintf(w, "%d", count)
+
 }
 
 func main() {
@@ -145,6 +180,7 @@ func main() {
 	http.HandleFunc("/signup", signup)
 	http.HandleFunc("/shorten", shorten)
 	http.HandleFunc("/login", login)
+	http.HandleFunc("/stats/", stats)
 	http.HandleFunc("/", redirect)
 
 	http.ListenAndServe(":8000", nil)
