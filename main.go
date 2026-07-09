@@ -132,7 +132,11 @@ func redirect(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
-	recordClick(code)
+	err := recordClick(code)
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 
 	http.Redirect(w, r, url, http.StatusMovedPermanently)
 }

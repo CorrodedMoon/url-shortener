@@ -70,8 +70,8 @@ func getSession(token string) (userID int, err error) {
 	return
 }
 
-func createUser(email, password_hash string) error {
-	_, err := db.Exec("INSERT INTO users (email, password_hash) VALUES (?, ?)", email, password_hash)
+func createUser(email, passwordHash string) error {
+	_, err := db.Exec("INSERT INTO users (email, password_hash) VALUES (?, ?)", email, passwordHash)
 	return err
 }
 
