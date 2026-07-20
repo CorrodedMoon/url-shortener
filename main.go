@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"math/rand"
 	"net/http"
 
@@ -162,7 +163,7 @@ func stats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ownerID != userID {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
 
@@ -179,6 +180,8 @@ func main() {
 	if err := initDB(); err != nil {
 		panic(err)
 	}
+
+	slog.Info("server up and running", "port", ":8000")
 
 	http.HandleFunc("/health", health)
 	http.HandleFunc("/signup", signup)
