@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"log/slog"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -82,6 +83,9 @@ func createUser(email, passwordHash string) error {
 
 func recordClick(code string) error {
 	_, err := db.Exec("INSERT INTO clicks (code, clicked_at) VALUES (?, ?)", code, time.Now().UTC().Format(time.RFC3339))
+	if err != nil {
+		slog.Error("failed to record click", "code", code, "error", err.Error())
+	}
 	return err
 }
 
