@@ -1,6 +1,8 @@
 # Binaries
 url-shortener
 url-shortener.exe
+login.json
+cookies.txt
 
 # Database files
 *.db
