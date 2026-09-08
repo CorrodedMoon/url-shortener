@@ -177,7 +177,7 @@ func stats(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	if err := initDB(); err != nil {
+	if err := initDB("urls.db"); err != nil {
 		panic(err)
 	}
 

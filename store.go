@@ -10,9 +10,9 @@ import (
 
 var db *sql.DB
 
-func initDB() error {
+func initDB(path string) error {
 	var err error
-	db, err = sql.Open("sqlite", "urls.db")
+	db, err = sql.Open("sqlite", path)
 	if err != nil {
 		return err
 	}
