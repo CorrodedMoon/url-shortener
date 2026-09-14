@@ -1,0 +1,60 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+func TestSignup(t *testing.T) {
+	if err := initDB(":memory:"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+	body := strings.NewReader(`{"email": "john@example.com", "password": "abcd1234"}`)
+	method := http.MethodPost
+	target := "/signup"
+	request := httptest.NewRequest(method, target, body)
+	recorder := httptest.NewRecorder()
+
+	signup(recorder, request)
+
+	if recorder.Code != http.StatusCreated {
+		t.Errorf("recorder.Code: %v", recorder.Code)
+	}
+}
+
+func TestLogin(t *testing.T) {
+	if err := initDB(":memory:"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte("abcd1234"), 12)
+	if err != nil {
+		t.Fatalf("something failed: %v, %v", hash, err)
+	}
+
+	body := strings.NewReader(`{"email": "john@example.com", "password": "abcd1234"}`)
+	method := http.MethodPost
+	target := "/login"
+	request := httptest.NewRequest(method, target, body)
+	recorder := httptest.NewRecorder()
+
+	createUser("john@example.com", string(hash))
+	login(recorder, request)
+
+	cookies := recorder.Result().Cookies()
+
+	if len(cookies) != 1 {
+		t.Fatalf("expected 1 session cookie, got %d", len(cookies))
+	}
+
+	if _, err := getSession(cookies[0].Value); err != nil {
+		t.Errorf("session cookie did not resolve to a valid session: %v", err)
+	}
+
+	if recorder.Code != http.StatusOK {
+		t.Errorf("recorder.Code: %v", recorder.Code)
+	}
+}
