@@ -87,3 +87,27 @@ func TestShorten(t *testing.T) {
 		t.Errorf("recorder.Code: %v", recorder.Code)
 	}
 }
+
+func TestRedirect(t *testing.T) {
+	if err := initDB(":memory:"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+	if err := saveURL("abc123", "https://example.com", 1); err != nil {
+		t.Fatalf("error %v", err)
+	}
+
+	method := http.MethodGet
+	recorder := httptest.NewRecorder()
+	target := "/abc123"
+	request := httptest.NewRequest(method, target, nil)
+
+	redirect(recorder, request)
+
+	if recorder.Code != http.StatusMovedPermanently {
+		t.Errorf("recorder.Code: %v", recorder.Code)
+	}
+
+	if recorder.Header().Get("Location") != "https://example.com" {
+		t.Errorf("recorder.Header Location: %v", recorder.Header().Get("Location"))
+	}
+}
