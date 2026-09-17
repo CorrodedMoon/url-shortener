@@ -58,3 +58,32 @@ func TestLogin(t *testing.T) {
 		t.Errorf("recorder.Code: %v", recorder.Code)
 	}
 }
+
+func TestShorten(t *testing.T) {
+	if err := initDB(":memory:"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+	if err := createUser("john@example.com", "fakehash"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+	userID, _, err := getUserByEmail("john@example.com")
+	if err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	recorder := httptest.NewRecorder()
+	body := strings.NewReader("https://example.com")
+	request := httptest.NewRequest(http.MethodPost, "/shorten", body)
+
+	token := "test-token"
+	if err := createSession(token, userID); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	request.AddCookie(&http.Cookie{Name: "session", Value: token})
+	shorten(recorder, request)
+
+	if recorder.Code != http.StatusOK {
+		t.Errorf("recorder.Code: %v", recorder.Code)
+	}
+}
