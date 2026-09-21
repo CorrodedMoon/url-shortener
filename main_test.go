@@ -111,3 +111,101 @@ func TestRedirect(t *testing.T) {
 		t.Errorf("recorder.Header Location: %v", recorder.Header().Get("Location"))
 	}
 }
+
+func TestStats(t *testing.T) {
+	if err := initDB(":memory:"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+	if err := createUser("john@example.com", "fakehash"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	userID, _, err := getUserByEmail("john@example.com")
+	if err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	if err := saveURL("abc123", "https://example.com", userID); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	if err := recordClick("abc123"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+	if err := recordClick("abc123"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	method := http.MethodGet
+	recorder := httptest.NewRecorder()
+	target := "/stats/abc123"
+	request := httptest.NewRequest(method, target, nil)
+
+	token := "test-token"
+	if err := createSession(token, userID); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	request.AddCookie(&http.Cookie{Name: "session", Value: token})
+	stats(recorder, request)
+
+	if recorder.Code != http.StatusOK {
+		t.Errorf("recorder.Code: %v", recorder.Code)
+	}
+
+	if recorder.Body.String() != "2" {
+		t.Errorf("recorder.Body: %v", recorder.Body.String())
+	}
+}
+
+func TestStatsNotOwner(t *testing.T) {
+	if err := initDB(":memory:"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	// two different users
+	if err := createUser("owner@example.com", "fakehash"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+	if err := createUser("other@example.com", "fakehash"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	ownerID, _, err := getUserByEmail("owner@example.com")
+	if err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+	otherID, _, err := getUserByEmail("other@example.com")
+	if err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	if err := saveURL("abc123", "https://example.com", ownerID); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	if err := saveURL("", "https://example.com", otherID); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	if err := recordClick("abc123"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	method := http.MethodGet
+	recorder := httptest.NewRecorder()
+	target := "/stats/abc123"
+	request := httptest.NewRequest(method, target, nil)
+
+	token := "test-token"
+	if err := createSession(token, otherID); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	request.AddCookie(&http.Cookie{Name: "session", Value: token})
+	stats(recorder, request)
+
+	if recorder.Code != http.StatusNotFound {
+		t.Errorf("recorder.Code: %v", recorder.Code)
+	}
+}
