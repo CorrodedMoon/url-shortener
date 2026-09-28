@@ -103,6 +103,15 @@ func TestRedirect(t *testing.T) {
 
 	redirect(recorder, request)
 
+	expectedCount := 1
+	count, err := getClickCount("abc123")
+	if err != nil {
+		t.Fatalf("getClickCount: %v", err)
+	}
+	if count != expectedCount {
+		t.Errorf("getClickCount() = %d, want %d", count, expectedCount)
+	}
+
 	if recorder.Code != http.StatusMovedPermanently {
 		t.Errorf("recorder.Code: %v", recorder.Code)
 	}
