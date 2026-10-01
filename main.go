@@ -9,9 +9,14 @@ import (
 	"log/slog"
 	"math/rand"
 	"net/http"
+	"sync"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
+
+var visitors = map[string]visitor{}
+var visitorsMu sync.Mutex
 
 func health(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "OK")
@@ -174,6 +179,28 @@ func stats(w http.ResponseWriter, r *http.Request) {
 	}
 	fmt.Fprintf(w, "%d", count)
 
+}
+
+type visitor struct {
+	count       int
+	windowStart time.Time
+}
+
+func allow(ip string) bool {
+	visitorsMu.Lock()
+	defer visitorsMu.Unlock()
+
+	v := visitors[ip]
+	now := time.Now()
+
+	if now.Sub(v.windowStart) > time.Minute {
+		v.count = 0
+		v.windowStart = now
+	}
+	v.count++
+	visitors[ip] = v
+
+	return v.count <= 10
 }
 
 func main() {
