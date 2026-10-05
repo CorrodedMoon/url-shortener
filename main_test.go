@@ -218,3 +218,26 @@ func TestStatsNotOwner(t *testing.T) {
 		t.Errorf("recorder.Code: %v", recorder.Code)
 	}
 }
+
+func TestLoginRateLimit(t *testing.T) {
+	visitors = map[string]visitor{}
+
+	if err := initDB(":memory:"); err != nil {
+		t.Fatalf("something failed: %v", err)
+	}
+
+	for range 10 {
+		body := strings.NewReader(`{"email": "john@example.com", "password": "abcd1234"}`)
+		request := httptest.NewRequest(http.MethodPost, "/login", body)
+		recorder := httptest.NewRecorder()
+		login(recorder, request)
+	}
+	body := strings.NewReader(`{"email": "john@example.com", "password": "abcd1234"}`)
+	request := httptest.NewRequest(http.MethodPost, "/login", body)
+	recorder := httptest.NewRecorder()
+	login(recorder, request)
+	
+	if recorder.Code != http.StatusTooManyRequests {
+		t.Errorf("expected 429 on the 11th request, got %v", recorder.Code)
+	}
+}
