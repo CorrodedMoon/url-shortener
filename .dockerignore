@@ -1,0 +1,10 @@
+login.json
+cookies.txt
+.env
+*.env
+.DS_Store
+Thumbs.db
+url-shortener.exe
+*.db
+.git
+.learning
