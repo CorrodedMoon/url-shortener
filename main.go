@@ -229,5 +229,7 @@ func main() {
 	http.HandleFunc("/stats/", stats)
 	http.HandleFunc("/", redirect)
 
-	http.ListenAndServe(":8000", nil)
+	if err := http.ListenAndServe(":8000", nil); err != nil {
+		panic(err)
+	}
 }
