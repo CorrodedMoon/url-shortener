@@ -10,6 +10,7 @@ import (
 	"math/rand"
 	"net"
 	"net/http"
+	"os"
 	"sync"
 	"time"
 
@@ -216,7 +217,13 @@ func allow(ip string) bool {
 }
 
 func main() {
-	if err := initDB("urls.db"); err != nil {
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "urls.db"
+	}
+
+
+	if err := initDB(dbPath); err != nil {
 		panic(err)
 	}
 
