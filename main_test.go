@@ -236,7 +236,7 @@ func TestLoginRateLimit(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/login", body)
 	recorder := httptest.NewRecorder()
 	login(recorder, request)
-	
+
 	if recorder.Code != http.StatusTooManyRequests {
 		t.Errorf("expected 429 on the 11th request, got %v", recorder.Code)
 	}
