@@ -16,3 +16,6 @@ cookies.txt
 # OS
 .DS_Store
 Thumbs.db
+
+# Learning folder
+.learning/
