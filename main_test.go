@@ -54,7 +54,7 @@ func TestLogin(t *testing.T) {
 		t.Errorf("session cookie did not resolve to a valid session: %v", err)
 	}
 
-	if recorder.Code != http.StatusOK {
+	if recorder.Code != http.StatusCreated {
 		t.Errorf("recorder.Code: %v", recorder.Code)
 	}
 }
