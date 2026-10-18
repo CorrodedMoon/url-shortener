@@ -222,12 +222,16 @@ func main() {
 		dbPath = "urls.db"
 	}
 
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8000"
+	}
 
 	if err := initDB(dbPath); err != nil {
 		panic(err)
 	}
 
-	slog.Info("server up and running", "port", ":8000")
+	slog.Info("server up and running", "port", ":" + port)
 
 	http.HandleFunc("/health", health)
 	http.HandleFunc("/signup", signup)
@@ -236,7 +240,7 @@ func main() {
 	http.HandleFunc("/stats/", stats)
 	http.HandleFunc("/", redirect)
 
-	if err := http.ListenAndServe(":8000", nil); err != nil {
+	if err := http.ListenAndServe(":" + port, nil); err != nil {
 		panic(err)
 	}
 }
