@@ -109,6 +109,7 @@ func login(w http.ResponseWriter, r *http.Request) {
 		Value:    string(token),
 		HttpOnly: true,
 		Path:     "/",
+		Secure:   true,
 	})
 }
 
@@ -231,7 +232,7 @@ func main() {
 		panic(err)
 	}
 
-	slog.Info("server up and running", "port", ":" + port)
+	slog.Info("server up and running", "port", ":"+port)
 
 	http.HandleFunc("/health", health)
 	http.HandleFunc("/signup", signup)
@@ -240,7 +241,7 @@ func main() {
 	http.HandleFunc("/stats/", stats)
 	http.HandleFunc("/", redirect)
 
-	if err := http.ListenAndServe(":" + port, nil); err != nil {
+	if err := http.ListenAndServe(":"+port, nil); err != nil {
 		panic(err)
 	}
 }
