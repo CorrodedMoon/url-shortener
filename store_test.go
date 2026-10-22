@@ -5,7 +5,7 @@ import (
 )
 
 func TestSaveAndGetURL(t *testing.T) {
-	if err := initDB(":memory:"); err != nil {
+	if err := initDB("sqlite", ":memory:"); err != nil {
 		t.Fatalf("something failed: %v", err)
 	}
 	if err := saveURL("abc123", "https://example.com", 1); err != nil {

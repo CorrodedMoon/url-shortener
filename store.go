@@ -10,9 +10,9 @@ import (
 
 var db *sql.DB
 
-func initDB(path string) error {
+func initDB(driver, path string) error {
 	var err error
-	db, err = sql.Open("sqlite", path)
+	db, err = sql.Open(driver, path)
 	if err != nil {
 		return err
 	}

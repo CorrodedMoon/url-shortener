@@ -10,7 +10,7 @@ import (
 )
 
 func TestSignup(t *testing.T) {
-	if err := initDB(":memory:"); err != nil {
+	if err := initDB("sqlite", ":memory:"); err != nil {
 		t.Fatalf("something failed: %v", err)
 	}
 	body := strings.NewReader(`{"email": "john@example.com", "password": "abcd1234"}`)
@@ -27,7 +27,7 @@ func TestSignup(t *testing.T) {
 }
 
 func TestLogin(t *testing.T) {
-	if err := initDB(":memory:"); err != nil {
+	if err := initDB("sqlite", ":memory:"); err != nil {
 		t.Fatalf("something failed: %v", err)
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte("abcd1234"), 12)
@@ -60,7 +60,7 @@ func TestLogin(t *testing.T) {
 }
 
 func TestShorten(t *testing.T) {
-	if err := initDB(":memory:"); err != nil {
+	if err := initDB("sqlite", ":memory:"); err != nil {
 		t.Fatalf("something failed: %v", err)
 	}
 	if err := createUser("john@example.com", "fakehash"); err != nil {
@@ -89,7 +89,7 @@ func TestShorten(t *testing.T) {
 }
 
 func TestRedirect(t *testing.T) {
-	if err := initDB(":memory:"); err != nil {
+	if err := initDB("sqlite", ":memory:"); err != nil {
 		t.Fatalf("something failed: %v", err)
 	}
 	if err := saveURL("abc123", "https://example.com", 1); err != nil {
@@ -122,7 +122,7 @@ func TestRedirect(t *testing.T) {
 }
 
 func TestStats(t *testing.T) {
-	if err := initDB(":memory:"); err != nil {
+	if err := initDB("sqlite", ":memory:"); err != nil {
 		t.Fatalf("something failed: %v", err)
 	}
 	if err := createUser("john@example.com", "fakehash"); err != nil {
@@ -168,7 +168,7 @@ func TestStats(t *testing.T) {
 }
 
 func TestStatsNotOwner(t *testing.T) {
-	if err := initDB(":memory:"); err != nil {
+	if err := initDB("sqlite", ":memory:"); err != nil {
 		t.Fatalf("something failed: %v", err)
 	}
 
@@ -222,7 +222,7 @@ func TestStatsNotOwner(t *testing.T) {
 func TestLoginRateLimit(t *testing.T) {
 	visitors = map[string]visitor{}
 
-	if err := initDB(":memory:"); err != nil {
+	if err := initDB("sqlite", ":memory:"); err != nil {
 		t.Fatalf("something failed: %v", err)
 	}
 

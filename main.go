@@ -228,7 +228,7 @@ func main() {
 		port = "8000"
 	}
 
-	if err := initDB(dbPath); err != nil {
+	if err := initDB("sqlite", dbPath); err != nil {
 		panic(err)
 	}
 
