@@ -228,7 +228,15 @@ func main() {
 		port = "8000"
 	}
 
-	if err := initDB("sqlite", dbPath); err != nil {
+	driver := "sqlite"
+	dsn := dbPath
+	tursoURL := os.Getenv("TURSO_DATABASE_URL")
+	if tursoURL != "" {
+		driver = "libsql"
+		dsn = tursoURL + "?authToken=" + os.Getenv("TURSO_AUTH_TOKEN")
+	}
+
+	if err := initDB(driver, dsn); err != nil {
 		panic(err)
 	}
 
