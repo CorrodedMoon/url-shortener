@@ -70,6 +70,7 @@ func login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	slog.Info("login request", "remote_addr", r.RemoteAddr, "xff", r.Header.Get("X-Forwarded-For"), "true_client_ip", r.Header.Get("True-Client-IP"))
 	if !allow(ip) {
 		http.Error(w, "too many requests", http.StatusTooManyRequests)
 		return
