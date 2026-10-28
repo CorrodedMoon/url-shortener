@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -63,14 +64,26 @@ func shorten(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "%s", code)
 }
 
-func login(w http.ResponseWriter, r *http.Request) {
+// clientIP returns the caller's IP. On Render the request passes through
+// Cloudflare and Render's load balancer, which each append to
+// X-Forwarded-For, so the real client is third from the right.
+// Anything further left can be forged by the client.
+func clientIP(r *http.Request) (string, error) {
+	parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+	if len(parts) >= 3 {
+		return strings.TrimSpace(parts[len(parts)-3]), nil
+	}
 	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	return ip, err
+}
+
+func login(w http.ResponseWriter, r *http.Request) {
+	ip, err := clientIP(r)
 	if err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
 
-	slog.Info("login request", "remote_addr", r.RemoteAddr, "xff", r.Header.Get("X-Forwarded-For"), "true_client_ip", r.Header.Get("True-Client-IP"))
 	if !allow(ip) {
 		http.Error(w, "too many requests", http.StatusTooManyRequests)
 		return
