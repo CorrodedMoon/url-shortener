@@ -5,9 +5,8 @@ import (
 	"log/slog"
 	"time"
 
-	_ "modernc.org/sqlite"
 	_ "github.com/tursodatabase/libsql-client-go/libsql"
-
+	_ "modernc.org/sqlite"
 )
 
 var db *sql.DB
