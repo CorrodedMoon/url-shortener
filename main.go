@@ -231,6 +231,14 @@ func allow(ip string) bool {
 	return v.count <= 10
 }
 
+func logRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		next.ServeHTTP(w, r)
+		slog.Info("request", "duration", time.Since(start), "method", r.Method, "path", r.URL.Path)
+	})
+}
+
 func main() {
 	dbPath := os.Getenv("DB_PATH")
 	if dbPath == "" {
@@ -263,7 +271,7 @@ func main() {
 	http.HandleFunc("/stats/", stats)
 	http.HandleFunc("/", redirect)
 
-	if err := http.ListenAndServe(":"+port, nil); err != nil {
+	if err := http.ListenAndServe(":"+port, logRequests(http.DefaultServeMux)); err != nil {
 		panic(err)
 	}
 }
