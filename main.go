@@ -231,11 +231,22 @@ func allow(ip string) bool {
 	return v.count <= 10
 }
 
+type statusRecorder struct {
+	http.ResponseWriter
+	statusOut int
+}
+
+func (rec *statusRecorder) WriteHeader(code int) {
+	rec.statusOut = code
+	rec.ResponseWriter.WriteHeader(code)
+}
+
 func logRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		next.ServeHTTP(w, r)
-		slog.Info("request", "duration", time.Since(start), "method", r.Method, "path", r.URL.Path)
+		rec := &statusRecorder{ResponseWriter: w, statusOut: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		slog.Info("request", "duration", time.Since(start), "method", r.Method, "path", r.URL.Path, "status", rec.statusOut)
 	})
 }
 
