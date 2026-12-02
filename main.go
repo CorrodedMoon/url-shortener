@@ -20,6 +20,8 @@ import (
 
 var visitors = map[string]visitor{}
 var visitorsMu sync.Mutex
+var statusCounts = map[int]int{}
+var statusCountsMu sync.Mutex
 
 func health(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "OK")
@@ -246,8 +248,20 @@ func logRequests(next http.Handler) http.Handler {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, statusOut: http.StatusOK}
 		next.ServeHTTP(rec, r)
+		statusCountsMu.Lock()
+		statusCounts[rec.statusOut]++
+		statusCountsMu.Unlock()
 		slog.Info("request", "duration", time.Since(start), "method", r.Method, "path", r.URL.Path, "status", rec.statusOut)
 	})
+}
+
+func metrics(w http.ResponseWriter, r *http.Request) {
+	statusCountsMu.Lock()
+	defer statusCountsMu.Unlock()
+
+	for status, count := range statusCounts {
+		fmt.Fprintf(w, "http_requests_total{status=\"%d\"} %d\n", status, count)
+	}
 }
 
 func main() {
@@ -280,6 +294,7 @@ func main() {
 	http.HandleFunc("/shorten", shorten)
 	http.HandleFunc("/login", login)
 	http.HandleFunc("/stats/", stats)
+	http.HandleFunc("/metrics", metrics)
 	http.HandleFunc("/", redirect)
 
 	if err := http.ListenAndServe(":"+port, logRequests(http.DefaultServeMux)); err != nil {
