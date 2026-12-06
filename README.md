@@ -30,6 +30,42 @@ go run .
 
 Then open http://localhost:8000/health
 
+## Try it on the live site
+
+Curl commands are used here to transfer data to the server. Use your own email and password (with 8+ characters) to sign up to the app. Note that the database only allows an email once, so if you try to sign up with it again, it returns a **500 internal error** status
+
+1. Sign up:
+
+```powershell
+'{"email":"you@example.com","password":"your-password-1"}' | curl.exe -i --data-binary "@-" https://url-shortener-obx0.onrender.com/signup
+```
+
+If successful, you should get a **201 Created** status. 
+
+2. Log in, saving the session cookie:
+
+```powershell
+'{"email":"you@example.com","password":"your-password-1"}' | curl.exe -i -c cookies.txt --data-binary "@-" https://url-shortener-obx0.onrender.com/login
+```
+
+If successful, you should get a **200 OK** status, and the cookie will be saved in cookies.txt in the folder you're in
+
+3. Shorten a URL:
+
+```powershell
+curl.exe -b cookies.txt -d "https://example.com" https://url-shortener-obx0.onrender.com/shorten
+```
+
+You will get a random 6 character code back from the command, which you will be able to put at the end of the https://url-shortener-obx0.onrender.com/ URL. The 6 character code is what redirects you to the original site
+
+4. See how many times your link was followed:
+
+```powershell
+curl.exe -b cookies.txt https://url-shortener-obx0.onrender.com/stats/CODE
+```
+
+Replace **CODE** with the 6 character code from step 3 to view the number of visits on the site
+
 ## Observability
 
 The app writes down the method, status, duration, and path for every request sent. /metrics shows a count for each status code as they stand when you ask, and the counts go back to zero when the app restarts
